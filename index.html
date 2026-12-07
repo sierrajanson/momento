@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en" data-theme="forest">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Momento</title>
+  <meta name="description" content="Momento: a cozy little mood & day tracker.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Apply the saved theme before first paint so there's no flash -->
+  <script>try{var t=localStorage.getItem('mb-theme');if(t==='city'||t==='forest')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+  <div id="sky" class="sky" aria-hidden="true"></div>
+  <div id="scenery" class="scenery" aria-hidden="true"></div>
+
+  <!-- ============ Top bar (shown when logged in) ============ -->
+  <header id="topbar" class="topbar" hidden>
+    <a class="brand" href="#/calendar">
+      <span>Momento</span>
+      <span id="previewBadge" class="badge" hidden>preview</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/calendar" data-nav="calendar">Calendar</a>
+      <a href="#/insights" data-nav="insights">Insights</a>
+    </nav>
+    <div class="topbar-actions">
+      <div class="theme-switch" role="group" aria-label="Theme">
+        <button type="button" data-theme-choice="forest" aria-pressed="true" title="Forest theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 5 12h4l-4 6h6v4h2v-4h6l-4-6h4z" fill="currentColor"/></svg>
+          <span class="sr-only">Forest</span>
+        </button>
+        <button type="button" data-theme-choice="city" aria-pressed="false" title="City at night theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z" fill="currentColor"/></svg>
+          <span class="sr-only">City at night</span>
+        </button>
+      </div>
+      <button type="button" id="logoutBtn" class="text-btn">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ Loading ============ -->
+    <section id="view-loading" class="view loading-view">
+      <div class="loading-bubble" aria-hidden="true"></div>
+      <p class="sr-only">Loading…</p>
+    </section>
+
+    <!-- ============ Login ============ -->
+    <section id="view-login" class="view" hidden>
+      <div class="card auth-card">
+        <div class="auth-hero" id="authHero" aria-hidden="true"></div>
+        <h1>Momento</h1>
+        <p class="subtitle" id="authSubtitle">Welcome back! How have you been?</p>
+
+        <figure class="quote">
+          <blockquote id="quoteText"></blockquote>
+          <figcaption>
+            <span id="quoteAuthor"></span>
+            <button type="button" class="quote-refresh" id="quoteRefresh" title="Another quote" aria-label="Show another quote">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+            </button>
+          </figcaption>
+        </figure>
+
+        <div id="previewNotice" class="notice" hidden>
+          <strong>Preview mode.</strong> Firebase isn't set up yet, so any email and password will log you in
+          and entries are only saved in this browser. Add your keys in <code>js/config.js</code> to go live.
+        </div>
+
+        <form id="loginForm" novalidate>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" id="email" autocomplete="email" required>
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" id="password" autocomplete="current-password" required minlength="6">
+          </label>
+          <label class="field" id="confirmWrap" hidden>
+            <span>Confirm password</span>
+            <input type="password" id="confirm" autocomplete="new-password" minlength="6">
+          </label>
+          <p class="form-msg error" id="authError" role="alert"></p>
+          <button class="btn primary wide" type="submit" id="authSubmit">Log in</button>
+        </form>
+
+        <form id="resetForm" novalidate hidden>
+          <p class="help">Enter your email and we'll send you a link to reset your password.</p>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" id="resetEmail" autocomplete="email" required>
+          </label>
+          <p class="form-msg" id="resetMsg" role="status"></p>
+          <button class="btn primary wide" type="submit" id="resetSubmit">Send reset link</button>
+          <button class="link" type="button" id="resetBack">Back to log in</button>
+        </form>
+
+        <div class="auth-links" id="authLinks">
+          <button type="button" class="link" id="forgotLink">Forgot password?</button>
+          <button type="button" class="link" id="modeToggle">New here? Create an account</button>
+        </div>
+
+        <div class="auth-theme">
+          <span>Theme</span>
+          <div class="theme-switch labeled" role="group" aria-label="Theme">
+            <button type="button" data-theme-choice="forest" aria-pressed="true">Forest</button>
+            <button type="button" data-theme-choice="city" aria-pressed="false">City</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Calendar ============ -->
+    <section id="view-calendar" class="view" hidden>
+      <div class="card calendar-card">
+        <div class="cal-header">
+          <button type="button" class="icon-btn" id="prevMonth" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+          </button>
+          <div class="cal-title">
+            <h2 id="monthLabel"></h2>
+            <button type="button" class="chip" id="todayBtn" hidden>Back to today</button>
+          </div>
+          <button type="button" class="icon-btn" id="nextMonth" aria-label="Next month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <div class="weekdays" aria-hidden="true">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============ Day ============ -->
+    <section id="view-day" class="view" hidden>
+      <div class="card day-card" id="dayCard">
+        <button type="button" class="back-btn" id="dayBack">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+          Calendar
+        </button>
+        <p class="eyebrow" id="dayWeekday"></p>
+        <h2 id="dayTitle"></h2>
+
+        <h3 class="section-label">How was your day?</h3>
+        <div class="mood-picker" id="moodPicker" role="group" aria-label="Mood"></div>
+
+        <h3 class="section-label" id="emotionLabel">What did you feel?</h3>
+        <p class="section-help">Pick as many as you like.</p>
+        <div class="emotion-picker" id="emotionPicker" role="group" aria-labelledby="emotionLabel"></div>
+
+        <h3 class="section-label">Check-in</h3>
+        <div class="trackers">
+          <label class="tracker period-toggle">
+            <input type="checkbox" id="period">
+            <span class="tracker-icon period-icon" id="periodIcon"></span>
+            <span class="tracker-name">On my period</span>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z"/></svg>
+              </span>
+              <span class="tracker-name" id="sleepLabel">Sleep</span>
+              <span class="sleep-inputs" role="group" aria-labelledby="sleepLabel">
+                <input type="number" id="sleepH" min="0" max="24" step="1" inputmode="numeric" placeholder="–" aria-label="Hours slept">
+                <span>hr</span>
+                <input type="number" id="sleepM" min="0" max="59" step="5" inputmode="numeric" placeholder="–" aria-label="Minutes slept">
+                <span>min</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+              </span>
+              <label class="tracker-name" for="energy">Energy</label>
+              <output id="energyOut" for="energy"></output>
+            </div>
+            <input type="range" id="energy" min="1" max="5" step="1" value="3">
+          </div>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>
+              </span>
+              <label class="tracker-name" for="water">Water</label>
+              <output id="waterOut" for="water"></output>
+            </div>
+            <input type="range" id="water" min="0" max="8" step="1" value="0" data-unit="cups">
+          </div>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+              </span>
+              <label class="tracker-name" for="cardio">Cardio</label>
+              <output id="cardioOut" for="cardio"></output>
+            </div>
+            <input type="range" id="cardio" min="0" max="60" step="5" value="0" data-unit="min">
+          </div>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>
+              </span>
+              <label class="tracker-name" for="strength">Strength training</label>
+              <output id="strengthOut" for="strength"></output>
+            </div>
+            <input type="range" id="strength" min="0" max="60" step="5" value="0" data-unit="min">
+          </div>
+        </div>
+
+        <label class="section-label" for="dayNote" id="noteLabel">What happened today?</label>
+        <textarea id="dayNote" rows="7" maxlength="5000"
+          placeholder="A little note about your day: what you did, who you saw, how you felt…"></textarea>
+        <p class="hint">Tip: Ctrl + Enter saves.</p>
+
+        <div class="day-actions">
+          <button type="button" class="btn ghost danger" id="deleteEntry" hidden>Delete</button>
+          <button type="button" class="btn primary" id="saveEntry" disabled>Save</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Insights ============ -->
+    <section id="view-insights" class="view" hidden>
+      <div class="insights-head">
+        <h2>Insights</h2>
+        <div class="seg" id="rangeSwitch" role="group" aria-label="Time range">
+          <button type="button" data-range="30" aria-pressed="false">30 days</button>
+          <button type="button" data-range="90" aria-pressed="true">90 days</button>
+          <button type="button" data-range="all" aria-pressed="false">All time</button>
+        </div>
+      </div>
+      <div class="insights-body" id="insightsBody"></div>
+    </section>
+  </main>
+
+  <!-- ============ New emotion dialog ============ -->
+  <dialog id="emotionDialog" class="dialog" aria-labelledby="emotionDialogTitle">
+    <form id="emotionForm" novalidate>
+      <h2 id="emotionDialogTitle">New emotion</h2>
+      <label class="field">
+        <span>Name</span>
+        <input type="text" id="emotionName" maxlength="24" autocomplete="off" placeholder="e.g. Grateful" required>
+      </label>
+      <p class="field-label" id="faceLabel">Emoticon</p>
+      <div class="face-grid" id="faceGrid" role="radiogroup" aria-labelledby="faceLabel"></div>
+      <p class="field-label" id="colorLabel">Color</p>
+      <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="colorLabel"></div>
+      <p class="form-msg error" id="emotionError" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="emotionCancel">Cancel</button>
+        <button type="submit" class="btn primary" id="emotionAdd">Add emotion</button>
+      </div>
+      <div class="custom-manage" id="customManage" hidden>
+        <p class="field-label">Your emotions</p>
+        <ul class="custom-list" id="customList"></ul>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+// Quotes shown on the login screen. One is picked at random each visit.
+// Add, remove, or edit freely.
+export const QUOTES = [
+  { text: 'We do not remember days, we remember moments.', author: 'Cesare Pavese' },
+  { text: 'How we spend our days is, of course, how we spend our lives.', author: 'Annie Dillard' },
+  { text: 'Tell me, what is it you plan to do with your one wild and precious life?', author: 'Mary Oliver' },
+  { text: 'In the midst of winter, I found there was, within me, an invincible summer.', author: 'Albert Camus' },
+  { text: 'Not all those who wander are lost.', author: 'J.R.R. Tolkien' },
+  { text: 'The best way out is always through.', author: 'Robert Frost' },
+  { text: 'Life can only be understood backwards; but it must be lived forwards.', author: 'Søren Kierkegaard' },
+  { text: 'To live is the rarest thing in the world. Most people exist, that is all.', author: 'Oscar Wilde' },
+  { text: 'I am not afraid of storms, for I am learning how to sail my ship.', author: 'Louisa May Alcott' },
+  { text: 'There is no greater agony than bearing an untold story inside you.', author: 'Maya Angelou' },
+  { text: "You can't use up creativity. The more you use, the more you have.", author: 'Maya Angelou' },
+  { text: 'One day I will find the right words, and they will be simple.', author: 'Jack Kerouac' },
+  { text: 'Almost everything will work again if you unplug it for a few minutes, including you.', author: 'Anne Lamott' },
+  { text: 'The cure for anything is salt water: sweat, tears or the sea.', author: 'Isak Dinesen' },
+  { text: 'Wherever you go, there you are.', author: 'Jon Kabat-Zinn' },
+  { text: 'You yourself, as much as anybody in the entire universe, deserve your love and affection.', author: 'Sharon Salzberg' },
+  { text: 'Write it on your heart that every day is the best day in the year.', author: 'Ralph Waldo Emerson' },
+  { text: 'The days are long, but the years are short.', author: 'Gretchen Rubin' },
+  { text: "And now that you don't have to be perfect, you can be good.", author: 'John Steinbeck' },
+  { text: 'I took a deep breath and listened to the old brag of my heart. I am, I am, I am.', author: 'Sylvia Plath' },
+  { text: '“Hope” is the thing with feathers / That perches in the soul.', author: 'Emily Dickinson' },
+  { text: 'The present moment is filled with joy and happiness. If you are attentive, you will see it.', author: 'Thich Nhat Hanh' },
+  { text: 'The unexamined life is not worth living.', author: 'Socrates' },
+  { text: "Owning our story and loving ourselves through that process is the bravest thing we'll ever do.", author: 'Brené Brown' },
+];
