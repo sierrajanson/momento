@@ -17,7 +17,8 @@ service cloud.firestore {
           && d.date == date
           && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           // If you add/rename mood ids in js/moods.js, update this list too:
-          && d.mood in ['great', 'good', 'okay', 'down', 'awful']
+          // (mood can be null: days are auto-saved even before a mood is picked)
+          && (d.mood == null || d.mood in ['great', 'good', 'okay', 'down', 'awful'])
           && d.note is string && d.note.size() <= 5000
           && d.get('period', false) is bool
           && (d.get('sleepMinutes', null) == null

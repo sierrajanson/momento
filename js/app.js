@@ -104,6 +104,9 @@ function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const t = today();
 
+  // Leaving a day (back button, nav links, browser back…) saves it automatically.
+  if (!(name === 'day' && arg === state.day?.date)) autosaveDay();
+
   if (name === 'day') {
     if (parseDate(arg) && arg <= t.str) openDay(arg);
     else go('#/calendar');
@@ -227,6 +230,8 @@ $('#resetForm').addEventListener('submit', async (e) => {
 });
 
 $('#logoutBtn').addEventListener('click', async () => {
+  autosaveDay();
+  await pendingSave;
   await backend.signOut();
   history.replaceState(null, '', location.pathname + location.search);
   setAuthMode('login');
@@ -277,6 +282,7 @@ async function showCalendar(y, m) {
 
   const token = ++state.calToken;
   try {
+    await pendingSave;
     const entries = await backend.getMonth(y, m);
     state.months.set(key, entries);
     if (token === state.calToken) renderGrid(y, m, entries);
@@ -674,7 +680,7 @@ $('#emotionCancel').addEventListener('click', () => emotionDialog.close());
 emotionDialog.addEventListener('click', (e) => { if (e.target === emotionDialog) emotionDialog.close(); });
 
 function updateSaveButton() {
-  saveBtn.disabled = !state.day?.mood || state.day.loading;
+  saveBtn.disabled = !state.day || state.day.loading;
 }
 
 function isDirty() {
@@ -700,6 +706,7 @@ async function openDay(date) {
   $('#dayCard').classList.add('loading');
 
   try {
+    await pendingSave;
     const cachedMonth = state.months.get(monthKey(dt.getFullYear(), dt.getMonth()));
     const entry = cachedMonth ? (cachedMonth[date] ?? null) : await backend.getEntry(date);
     if (state.day?.date !== date) return; // user navigated away
@@ -720,29 +727,49 @@ async function openDay(date) {
   }
 }
 
-function backToCalendar() {
-  const date = state.day?.date;
+function backToCalendar(date = state.day?.date) {
   go(date ? `#/calendar/${date.slice(0, 7)}` : '#/calendar');
 }
 
-$('#dayBack').addEventListener('click', () => {
-  if (isDirty() && !confirm('You have unsaved changes. Leave without saving?')) return;
-  backToCalendar();
-});
+$('#dayBack').addEventListener('click', () => backToCalendar());
+
+// The last background save, so views that re-fetch can wait for it to land first.
+let pendingSave = Promise.resolve();
+
+// Writes an entry and updates the local caches.
+async function persistEntry(date, entry) {
+  await backend.saveEntry(date, entry);
+  const key = date.slice(0, 7);
+  const month = state.months.get(key) || {};
+  month[date] = entry;
+  state.months.set(key, month);
+  if (state.allEntries) state.allEntries[date] = entry;
+}
+
+// Called when leaving the day view: quietly saves any changes (with or without a mood).
+function autosaveDay() {
+  const d = state.day;
+  if (!d || d.loading || $('#view-day').hidden || !isDirty()) return;
+  const entry = readForm();
+  d.original = { ...entry }; // don't save the same changes twice
+  pendingSave = persistEntry(d.date, entry).then(
+    () => toast('Saved! ✿'),
+    (err) => {
+      console.error(err);
+      d.original = null;
+      toast("Couldn't save your day. Please try again.", 'error');
+    },
+  );
+}
 
 async function save() {
   const d = state.day;
-  if (!d?.mood || d.loading) return;
+  if (!d || d.loading) return;
   const entry = readForm();
   setBusy(saveBtn, true, 'Saving…');
   try {
-    await backend.saveEntry(d.date, entry);
-    const key = d.date.slice(0, 7);
-    const month = state.months.get(key) || {};
-    month[d.date] = entry;
-    state.months.set(key, month);
+    await persistEntry(d.date, entry);
     d.original = { ...entry };
-    if (state.allEntries) state.allEntries[d.date] = entry;
     toast('Saved! ✿');
     backToCalendar();
   } catch (err) {
@@ -768,10 +795,9 @@ deleteBtn.addEventListener('click', async () => {
     const month = state.months.get(d.date.slice(0, 7));
     if (month) delete month[d.date];
     if (state.allEntries) delete state.allEntries[d.date];
-    d.original = null;
-    d.mood = null;
+    state.day = null; // nothing left to auto-save
     toast('Deleted.');
-    backToCalendar();
+    backToCalendar(d.date);
   } catch (err) {
     console.error(err);
     toast("Couldn't delete. Please try again.", 'error');
@@ -802,7 +828,8 @@ async function showInsights() {
   insightsBody.innerHTML = '<div class="loading-view"><div class="loading-bubble"></div></div>';
   const token = ++state.insightsToken;
   try {
-    const [entries] = await Promise.all([backend.getAll(), loadCustomEmotions().catch(() => {})]);
+    await pendingSave;
+    const [entries] = await Promise.all([backend.getAll(),loadCustomEmotions().catch(() => {})]);
     if (token !== state.insightsToken) return;
     state.allEntries = entries;
     if (!$('#view-insights').hidden) drawInsights();
