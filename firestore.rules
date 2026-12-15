@@ -13,7 +13,8 @@ service cloud.firestore {
       function isValidEntry() {
         let d = request.resource.data;
         return d.keys().hasOnly(['date', 'mood', 'note', 'updatedAt', 'period', 'emotions', 'energy',
-                                 'sleepMinutes', 'cardioMinutes', 'strengthMinutes', 'water'])
+                                 'sleepMinutes', 'cardioMinutes', 'strengthMinutes', 'water',
+                                 'walkMinutes', 'caffeineMg', 'sick', 'drivingMinutes', 'spent'])
           && d.date == date
           && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           // If you add/rename mood ids in js/moods.js, update this list too:
@@ -23,9 +24,15 @@ service cloud.firestore {
           && d.get('period', false) is bool
           && (d.get('sleepMinutes', null) == null
               || (d.sleepMinutes is number && d.sleepMinutes >= 0 && d.sleepMinutes <= 1440))
-          && inRange(d.get('cardioMinutes', 0), 60)
-          && inRange(d.get('strengthMinutes', 0), 60)
-          && inRange(d.get('water', 0), 8)
+          // Sliders can be null (not set).
+          && optRange(d.get('cardioMinutes', null), 60)
+          && optRange(d.get('strengthMinutes', null), 60)
+          && optRange(d.get('water', null), 8)
+          && optRange(d.get('walkMinutes', null), 60)
+          && optRange(d.get('caffeineMg', null), 400)
+          && d.get('sick', false) is bool
+          && (d.get('drivingMinutes', null) == null || inRange(d.drivingMinutes, 1440))
+          && (d.get('spent', null) == null || inRange(d.spent, 100000))
           && (d.get('energy', null) == null
               || (d.energy is int && d.energy >= 1 && d.energy <= 5))
           && d.get('emotions', []) is list && d.get('emotions', []).size() <= 40;
@@ -33,6 +40,10 @@ service cloud.firestore {
 
       function inRange(v, max) {
         return v is number && v >= 0 && v <= max;
+      }
+
+      function optRange(v, max) {
+        return v == null || inRange(v, max);
       }
 
       allow read, delete: if isOwner();

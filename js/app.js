@@ -357,7 +357,14 @@ const deleteBtn = $('#deleteEntry');
 const periodEl = $('#period');
 const sleepH = $('#sleepH');
 const sleepM = $('#sleepM');
-const sliders = { cardioMinutes: $('#cardio'), strengthMinutes: $('#strength'), water: $('#water') };
+const sickEl = $('#sick');
+const drivingH = $('#drivingH');
+const drivingM = $('#drivingM');
+const spentEl = $('#spent');
+const sliders = {
+  cardioMinutes: $('#cardio'), strengthMinutes: $('#strength'), walkMinutes: $('#walk'),
+  water: $('#water'), caffeineMg: $('#caffeine'),
+};
 
 // Every field an entry can have, with its default. This is the shape saved to the database.
 const EMPTY_ENTRY = {
@@ -365,9 +372,15 @@ const EMPTY_ENTRY = {
   note: '',
   period: false,
   sleepMinutes: null, // null = not filled in
-  cardioMinutes: 0,   // 0–60
-  strengthMinutes: 0, // 0–60
-  water: 0,           // cups, 0–8
+  // Sliders: null = not set (untouched), so untouched days don't skew Insights.
+  cardioMinutes: null,   // 0–60
+  strengthMinutes: null, // 0–60
+  walkMinutes: null,     // 0–60
+  water: null,           // cups, 0–8
+  caffeineMg: null,      // 0–400
+  sick: false,
+  drivingMinutes: null, // null = not filled in
+  spent: null,        // dollars, null = not filled in
   energy: null,       // 1–5, null = not filled in
   emotions: [],       // emotion ids (built-in or custom)
 };
@@ -391,11 +404,25 @@ function sameValue(a, b) {
   return a === b;
 }
 
-function readSleep() {
-  if (sleepH.value === '' && sleepM.value === '') return null;
-  const h = Math.max(0, Math.min(24, parseInt(sleepH.value, 10) || 0));
-  const m = Math.max(0, Math.min(59, parseInt(sleepM.value, 10) || 0));
+// Reads an hours + minutes pair as total minutes (null if both are empty).
+function readDuration(hEl, mEl) {
+  if (hEl.value === '' && mEl.value === '') return null;
+  const h = Math.max(0, Math.min(24, parseInt(hEl.value, 10) || 0));
+  const m = Math.max(0, Math.min(59, parseInt(mEl.value, 10) || 0));
   return Math.min(24 * 60, h * 60 + m);
+}
+
+function fillDuration(hEl, mEl, minutes) {
+  hEl.value = minutes === null ? '' : Math.floor(minutes / 60);
+  mEl.value = minutes === null ? '' : minutes % 60;
+}
+
+// Dollar amount rounded to cents (null if empty).
+function readSpent() {
+  if (spentEl.value === '') return null;
+  const v = parseFloat(spentEl.value);
+  if (!Number.isFinite(v)) return null;
+  return Math.round(Math.max(0, Math.min(100000, v)) * 100) / 100;
 }
 
 function readForm() {
@@ -403,10 +430,11 @@ function readForm() {
     mood: state.day?.mood ?? null,
     note: noteEl.value.trim(),
     period: periodEl.checked,
-    sleepMinutes: readSleep(),
-    cardioMinutes: Number(sliders.cardioMinutes.value),
-    strengthMinutes: Number(sliders.strengthMinutes.value),
-    water: Number(sliders.water.value),
+    sleepMinutes: readDuration(sleepH, sleepM),
+    ...Object.fromEntries(Object.entries(sliders).map(([key, el]) => [key, readSlider(el)])),
+    sick: sickEl.checked,
+    drivingMinutes: readDuration(drivingH, drivingM),
+    spent: readSpent(),
     emotions: [...(state.day?.emotions ?? [])],
     energy: state.day?.energy ?? null,
   });
@@ -420,26 +448,44 @@ function fillForm(entry) {
   renderEmotionPicker();
   noteEl.value = e.note;
   periodEl.checked = e.period;
-  sleepH.value = e.sleepMinutes === null ? '' : Math.floor(e.sleepMinutes / 60);
-  sleepM.value = e.sleepMinutes === null ? '' : e.sleepMinutes % 60;
-  for (const [key, el] of Object.entries(sliders)) { el.value = e[key]; updateSlider(el); }
+  fillDuration(sleepH, sleepM, e.sleepMinutes);
+  sickEl.checked = e.sick;
+  fillDuration(drivingH, drivingM, e.drivingMinutes);
+  spentEl.value = e.spent === null ? '' : e.spent.toFixed(2);
+  for (const [key, el] of Object.entries(sliders)) setSlider(el, e[key]);
+}
+
+function readSlider(el) {
+  return el.classList.contains('unset') ? null : Number(el.value);
 }
 
 function formatSlider(el) {
   const v = Number(el.value);
   if (el.dataset.unit === 'cups') return `${v} / 8 ${v === 1 ? 'cup' : 'cups'}`;
+  if (el.dataset.unit === 'mg') return `${v} mg`;
   if (v >= 60) return '1 hr';
   return `${v} min`;
 }
 
-function updateSlider(el) {
-  const pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+// Shows a slider's value; null = "Not set" (dimmed thumb, empty track).
+function setSlider(el, value) {
+  const unset = value == null;
+  // Unset: park the dimmed thumb in the middle, like Energy.
+  el.value = unset ? (Number(el.min) + Number(el.max)) / 2 : value;
+  el.classList.toggle('unset', unset);
+  const pct = unset ? 0 : ((el.value - el.min) / (el.max - el.min)) * 100;
   el.style.setProperty('--pct', `${pct}%`);
-  const text = formatSlider(el);
-  $(`#${el.id}Out`).textContent = text;
+  const text = unset ? 'Not set' : formatSlider(el);
+  const out = $(`#${el.id}Out`);
+  out.textContent = text;
+  out.classList.toggle('unset', unset);
   el.setAttribute('aria-valuetext', text);
 }
-Object.values(sliders).forEach((el) => el.addEventListener('input', () => updateSlider(el)));
+Object.values(sliders).forEach((el) => {
+  el.addEventListener('input', () => setSlider(el, Number(el.value)));
+  // Tapping the thumb where it already sits fires no input event, so count any press as setting it.
+  el.addEventListener('pointerdown', () => setSlider(el, Number(el.value)));
+});
 
 $('#periodIcon').innerHTML = periodArt();
 

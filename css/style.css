@@ -518,6 +518,9 @@ input[type="range"]:focus-visible { outline: 3px solid var(--accent); outline-of
 .period-toggle input:checked ~ .switch { background: #E5484D; }
 .period-toggle input:checked ~ .switch::after { transform: translateX(20px); }
 .period-toggle input:focus-visible ~ .switch { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sick-toggle input:checked ~ .switch { background: var(--primary); }
+.sick-toggle input:not(:checked) ~ .tracker-icon svg { opacity: 0.45; }
+.money-input input:not([type="range"]):not([type="checkbox"]) { width: 96px; }
 
 .hint { margin: 6px 2px 0; font-size: 0.78rem; color: var(--muted); }
 @media (hover: none) { .hint { display: none; } }

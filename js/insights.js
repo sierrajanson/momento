@@ -40,10 +40,14 @@ function toRow(date, e) {
     mood: MOOD_SCORE[e.mood] ?? null,
     energy: num(e.energy),
     sleep: num(e.sleepMinutes),
-    cardio: num(e.cardioMinutes) ?? 0,
-    strength: num(e.strengthMinutes) ?? 0,
-    water: num(e.water) ?? 0,
+    cardio: num(e.cardioMinutes),
+    strength: num(e.strengthMinutes),
+    water: num(e.water),
+    walk: num(e.walkMinutes),
+    caffeine: num(e.caffeineMg),
+    driving: num(e.drivingMinutes),
     period: !!e.period,
+    sick: !!e.sick,
     emotions: Array.isArray(e.emotions) ? e.emotions : [],
   };
 }
@@ -296,18 +300,25 @@ function factorsCard(ctx) {
   }
 
   const prev = (r) => byDate.get(addDays(r.date, -1));
+  // null (not set / no entry) leaves the day out of that comparison.
+  const known = (v, test) => (v == null ? null : test(v));
   const groups = [
     { title: 'Same day', factors: [
       ['Slept 7 hours or more', (r) => (r.sleep == null ? null : r.sleep >= 420)],
-      ['Did cardio', (r) => r.cardio > 0],
-      ['Did strength training', (r) => r.strength > 0],
-      ['Drank 6+ cups of water', (r) => r.water >= 6],
+      ['Did cardio', (r) => known(r.cardio, (v) => v > 0)],
+      ['Did strength training', (r) => known(r.strength, (v) => v > 0)],
+      ['Drank 6+ cups of water', (r) => known(r.water, (v) => v >= 6)],
+      ['Went for a walk', (r) => known(r.walk, (v) => v > 0)],
+      ['Had caffeine', (r) => known(r.caffeine, (v) => v > 0)],
+      ['Drove 1 hour or more', (r) => (r.driving == null ? null : r.driving >= 60)],
       ['On my period', (r) => r.period],
+      ['Was sick', (r) => r.sick],
     ] },
     { title: 'The next day', factors: [
-      ['Cardio the day before', (r) => (prev(r) ? prev(r).cardio > 0 : null)],
-      ['Strength the day before', (r) => (prev(r) ? prev(r).strength > 0 : null)],
-      ['6+ cups of water the day before', (r) => (prev(r) ? prev(r).water >= 6 : null)],
+      ['Cardio the day before', (r) => known(prev(r)?.cardio, (v) => v > 0)],
+      ['Strength the day before', (r) => known(prev(r)?.strength, (v) => v > 0)],
+      ['6+ cups of water the day before', (r) => known(prev(r)?.water, (v) => v >= 6)],
+      ['200+ mg caffeine the day before', (r) => known(prev(r)?.caffeine, (v) => v >= 200)],
       ['Under 6 hours of sleep the day before', (r) => (prev(r)?.sleep == null ? null : prev(r).sleep < 360)],
     ] },
   ];

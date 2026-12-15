@@ -162,6 +162,15 @@
             <span class="switch" aria-hidden="true"></span>
           </label>
 
+          <label class="tracker period-toggle sick-toggle">
+            <input type="checkbox" id="sick">
+            <span class="tracker-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0zM12 9v8"/></svg>
+            </span>
+            <span class="tracker-name">Sick</span>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
           <div class="tracker">
             <div class="tracker-head">
               <span class="tracker-icon">
@@ -172,6 +181,21 @@
                 <input type="number" id="sleepH" min="0" max="24" step="1" inputmode="numeric" placeholder="–" aria-label="Hours slept">
                 <span>hr</span>
                 <input type="number" id="sleepM" min="0" max="59" step="5" inputmode="numeric" placeholder="–" aria-label="Minutes slept">
+                <span>min</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14v-4l-2-5H7l-2 5zM5 13h14M7.5 17v2M16.5 17v2"/></svg>
+              </span>
+              <span class="tracker-name" id="drivingLabel">Driving</span>
+              <span class="sleep-inputs" role="group" aria-labelledby="drivingLabel">
+                <input type="number" id="drivingH" min="0" max="24" step="1" inputmode="numeric" placeholder="–" aria-label="Hours driven">
+                <span>hr</span>
+                <input type="number" id="drivingM" min="0" max="59" step="5" inputmode="numeric" placeholder="–" aria-label="Minutes driven">
                 <span>min</span>
               </span>
             </div>
@@ -202,6 +226,17 @@
           <div class="tracker">
             <div class="tracker-head">
               <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3"/></svg>
+              </span>
+              <label class="tracker-name" for="caffeine">Caffeine</label>
+              <output id="caffeineOut" for="caffeine"></output>
+            </div>
+            <input type="range" id="caffeine" min="0" max="400" step="25" value="0" data-unit="mg">
+          </div>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
               </span>
               <label class="tracker-name" for="cardio">Cardio</label>
@@ -219,6 +254,30 @@
               <output id="strengthOut" for="strength"></output>
             </div>
             <input type="range" id="strength" min="0" max="60" step="5" value="0" data-unit="min">
+          </div>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4.5a1.5 1.5 0 1 0 0-.01M10 21l2-6 3 3v3M12 15l-1-5 3-2 2 4h3M11 10l-3 2v3"/></svg>
+              </span>
+              <label class="tracker-name" for="walk">Walking</label>
+              <output id="walkOut" for="walk"></output>
+            </div>
+            <input type="range" id="walk" min="0" max="60" step="5" value="0" data-unit="min">
+          </div>
+
+          <div class="tracker">
+            <div class="tracker-head">
+              <span class="tracker-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </span>
+              <label class="tracker-name" for="spent">Spent</label>
+              <span class="sleep-inputs money-input">
+                <span>$</span>
+                <input type="number" id="spent" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="–">
+              </span>
+            </div>
           </div>
         </div>
 
